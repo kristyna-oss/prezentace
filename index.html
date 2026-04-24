@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jak přestat prodávat čas — Jan Buchal & tým</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --gold:#C8A96E;
+  --gold-bright:#E8C97E;
+  --teal:#3BBFBF;
+  --orange:#E8734A;
+  --purple:#9B7FD4;
+  --bg:#07090F;
+  --card:#0D1221;
+  --card2:#111827;
+  --border:rgba(200,169,110,0.18);
+  --text:#F0EDE8;
+  --muted:#8A8A9A;
+  --subtle:#3A3A4A;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif}
+canvas#bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+/* PRESENTATION WRAPPER */
+.deck{position:relative;z-index:1;width:100%;height:100vh;overflow:hidden}
+
+/* SLIDES */
+.slide{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  display:flex;align-items:center;justify-content:center;
+  padding:3rem 5vw;
+  opacity:0;pointer-events:none;
+  will-change:transform,opacity;
+}
+
+@keyframes enterRight{from{opacity:0;transform:translateX(70px) scale(.97)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes enterLeft{from{opacity:0;transform:translateX(-70px) scale(.97)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes exitLeft{from{opacity:1;transform:translateX(0) scale(1)}to{opacity:0;transform:translateX(-70px) scale(.97)}}
+@keyframes exitRight{from{opacity:1;transform:translateX(0) scale(1)}to{opacity:0;transform:translateX(70px) scale(.97)}}
+
+.slide-inner{width:100%;max-width:1100px}
+
+/* ANIMATED CHILDREN */
+.anim{opacity:0;transform:translateY(22px)}
+
+/* TAG */
+.tag{
+  display:inline-flex;align-items:center;gap:.5rem;
+  font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--gold);border:1px solid var(--border);
+  padding:.3rem .9rem;border-radius:20px;
+  background:rgba(200,169,110,.07);margin-bottom:1.4rem;
+}
+.tag::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--gold);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+
+/* TYPOGRAPHY */
+h1{font-family:'Playfair Display',serif;font-size:clamp(2.6rem,5.5vw,4.8rem);line-height:1.05;font-weight:900}
+h2{font-family:'Playfair Display',serif;font-size:clamp(1.8rem,3.5vw,3rem);line-height:1.1;font-weight:700;margin-bottom:.4rem}
+.subtitle{font-size:.9rem;color:var(--muted);margin-bottom:2rem;font-weight:400;line-height:1.6}
+.gold{color:var(--gold)}
+.teal{color:var(--teal)}
+.orange{color:var(--orange)}
+
+/* GRADIENT HEADINGS */
+.grad-gold{background:linear-gradient(135deg,#E8C97E,#C8A96E,#9A7A4E);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.grad-teal{background:linear-gradient(135deg,#5FFFFF,#3BBFBF,#1A7A7A);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+
+/* CARDS */
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:12px;padding:1.4rem;
+  position:relative;overflow:hidden;
+  transition:transform .25s,box-shadow .25s;
+}
+.card:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  opacity:0;transition:opacity .3s;
+}
+.card:hover::before{opacity:1}
+.card-teal::before{background:linear-gradient(90deg,transparent,var(--teal),transparent)}
+.card-orange::before{background:linear-gradient(90deg,transparent,var(--orange),transparent)}
+.card-purple::before{background:linear-gradient(90deg,transparent,var(--purple),transparent)}
+
+/* GRID */
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem}
+
+/* BULLET */
+ul.bl{list-style:none;padding:0}
+ul.bl li{padding:.3rem 0 .3rem 1.2rem;position:relative;font-size:.82rem;color:#C0BDB8;line-height:1.55}
+ul.bl li::before{content:'';position:absolute;left:0;top:.55rem;width:6px;height:6px;border-radius:50%;background:var(--gold);opacity:.7}
+ul.bl.teal li::before{background:var(--teal)}
+ul.bl.orange li::before{background:var(--orange)}
+ul.bl.purple li::before{background:var(--purple)}
+
+/* SECTION NUM */
+.snum{font-size:.68rem;font-weight:700;letter-spacing:.14em;color:var(--gold);margin-bottom:.4rem;text-transform:uppercase}
+.snum.t{color:var(--teal)}
+.snum.o{color:var(--orange)}
+.snum.p{color:var(--purple)}
+h3.ch{font-size:.88rem;font-weight:600;margin-bottom:.7rem;color:var(--text)}
+
+/* STAT BOXES */
+.stat{
+  background:linear-gradient(145deg,#0D1221,#131d30);
+  border:1px solid var(--border);border-radius:12px;
+  padding:1.1rem;text-align:center;
+  position:relative;overflow:hidden;
+}
+.stat::after{
+  content:'';position:absolute;bottom:-20px;right:-20px;
+  width:60px;height:60px;border-radius:50%;
+  background:radial-gradient(circle,rgba(200,169,110,.15),transparent 70%);
+}
+.stat-n{font-family:'Playfair Display',serif;font-size:1.9rem;font-weight:900;color:var(--text);display:block;line-height:1}
+.stat-l{font-size:.68rem;color:var(--muted);letter-spacing:.06em;margin-top:.3rem}
+
+/* COMPARISON BLOCKS */
+.versus{display:grid;grid-template-columns:1fr 50px 1fr;gap:.8rem;align-items:center;margin:1rem 0}
+.vs-sym{text-align:center;font-size:1.8rem;color:var(--orange);font-weight:900;font-family:'Playfair Display',serif}
+.comp-label{font-size:.58rem;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin-bottom:.5rem}
+.big-val{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:900;line-height:1.1}
+
+/* NOTE BOX */
+.note{
+  border:1px solid rgba(200,169,110,.2);border-radius:8px;
+  padding:.9rem 1.2rem;font-size:.78rem;color:var(--muted);
+  background:rgba(200,169,110,.04);line-height:1.6;margin-top:1rem;
+}
+
+/* SWOT */
+.swot{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.sw{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.1rem}
+.sw-t{font-size:.65rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-bottom:.6rem}
+
+/* ANSOFF */
+.ansoff{display:grid;grid-template-columns:56px 1fr 1fr;grid-template-rows:28px 1fr 1fr;gap:2px;background:#1A1F2E;border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+.ah{background:#0D1221;display:flex;align-items:center;justify-content:center;font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:center;padding:.3rem}
+.ac{background:var(--card);padding:.9rem 1rem}
+.ac h4{font-size:.8rem;font-weight:600;margin-bottom:.3rem}
+.ac .verd{font-size:.75rem;margin-bottom:.3rem}
+.ac .desc{font-size:.72rem;color:var(--muted);line-height:1.4}
+.ac.chosen{border-left:2px solid var(--gold);background:rgba(200,169,110,.06)}
+
+/* TABLE */
+.dtable{width:100%;border-collapse:collapse;font-size:.78rem}
+.dtable th{padding:.6rem .9rem;text-align:left;background:#0D1221;border:1px solid var(--border);font-weight:600;font-size:.68rem;letter-spacing:.06em}
+.dtable th.win{color:var(--gold)}
+.dtable td{padding:.55rem .9rem;border:1px solid var(--border);text-align:center;color:var(--muted)}
+.dtable td:first-child{text-align:left;color:var(--text)}
+.dtable tr.tot td{background:#0D1221;font-weight:700;color:var(--text)}
+.dtable tr.tot td.win{color:var(--gold);font-size:1.1rem}
+
+/* STEPS */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem;margin-top:1rem}
+.step{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.1rem;border-top:2px solid var(--gold)}
+.step-n{font-size:.6rem;font-weight:700;letter-spacing:.14em;color:var(--gold);margin-bottom:.4rem}
+.step-t{font-size:.82rem;font-weight:600;margin-bottom:.4rem}
+.step-d{font-size:.75rem;color:var(--muted);line-height:1.5}
+
+/* PHASES */
+.phases{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem}
+.phase{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.1rem;position:relative;overflow:hidden}
+.phase::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),var(--teal))}
+.ph-meta{display:flex;justify-content:space-between;font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:.5rem}
+.ph-t{font-size:.95rem;font-weight:700;margin-bottom:.6rem}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;margin-top:1rem}
+.met{background:linear-gradient(145deg,#0D1221,#0A0F1A);border:1px solid var(--border);border-radius:10px;padding:.9rem}
+.met-l{font-size:.62rem;color:var(--muted);margin-bottom:.3rem}
+.met-v{font-size:.85rem;font-weight:600}
+.met-s{font-size:.6rem;color:var(--subtle);margin-top:.2rem}
+
+/* CLOSING */
+.closing-q{
+  background:linear-gradient(135deg,rgba(200,169,110,.08),rgba(59,191,191,.06));
+  border:1px solid rgba(200,169,110,.3);border-left:3px solid var(--gold);
+  border-radius:0 12px 12px 0;padding:1.8rem 2.2rem;margin-bottom:1.5rem;
+}
+.closing-q h2{font-size:clamp(1.4rem,3vw,2.4rem);margin-bottom:.5rem}
+.closing-q p{font-size:.88rem;color:var(--muted);line-height:1.7;margin:.5rem 0}
+.closing-q .hl{color:var(--gold);font-weight:700;font-size:.95rem}
+
+/* APPROACH GRID */
+.appr{display:grid;grid-template-columns:1fr 50px 1fr;gap:.9rem;align-items:center;margin-bottom:1rem}
+.appr-b{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.1rem}
+.appr-l{font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);margin-bottom:.5rem}
+.appr-arrow{text-align:center;font-size:1.6rem;color:var(--gold)}
+
+/* GOAL BAR */
+.goal{
+  text-align:center;padding:.8rem 1.2rem;
+  background:linear-gradient(90deg,rgba(200,169,110,.1),rgba(59,191,191,.1));
+  border:1px solid rgba(200,169,110,.25);border-radius:8px;margin-top:.8rem;
+  font-size:.8rem;color:var(--text);font-weight:600;letter-spacing:.04em;
+}
+.goal span{color:var(--gold)}
+
+/* PROGRESS BAR */
+.progress-bar{
+  position:fixed;top:0;left:0;height:2px;
+  background:linear-gradient(90deg,var(--gold),var(--teal));
+  z-index:100;transition:width .4s ease;
+}
+
+/* SLIDE COUNTER */
+.counter{
+  position:fixed;bottom:1.4rem;right:2rem;z-index:100;
+  font-size:.65rem;letter-spacing:.1em;color:var(--muted);
+  display:flex;align-items:center;gap:.5rem;
+}
+.counter-dots{display:flex;gap:.4rem}
+.cdot{width:5px;height:5px;border-radius:50%;background:var(--subtle);transition:all .3s;cursor:pointer}
+.cdot.on{background:var(--gold);transform:scale(1.4)}
+
+/* NAV ARROWS */
+.nav-btn{
+  position:fixed;bottom:1.2rem;z-index:100;
+  background:rgba(200,169,110,.1);border:1px solid var(--border);
+  color:var(--gold);width:36px;height:36px;border-radius:50%;
+  cursor:pointer;font-size:.9rem;display:flex;align-items:center;justify-content:center;
+  transition:all .2s;
+}
+.nav-btn:hover{background:rgba(200,169,110,.25);transform:scale(1.1)}
+#prev{left:calc(50% - 50px)}
+#next{left:calc(50% + 14px)}
+
+/* FOOTER */
+.sf{display:flex;justify-content:space-between;margin-top:1.5rem;
+  font-size:.6rem;color:var(--subtle);letter-spacing:.06em;
+  border-top:1px solid rgba(255,255,255,.05);padding-top:.8rem}
+
+/* TITLE SLIDE SPECIAL */
+.title-slide{text-align:center;flex-direction:column}
+.title-bg-glow{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:600px;height:400px;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(200,169,110,.08) 0%,transparent 70%);
+  animation:bgpulse 4s ease-in-out infinite;
+}
+@keyframes bgpulse{0%,100%{opacity:.5;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}}
+.title-sep{width:4rem;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:1.5rem auto;opacity:.7}
+.authors{font-size:.7rem;color:var(--subtle);letter-spacing:.06em;line-height:1.8}
+
+/* ANIMATED NUMBER COUNTER */
+.count-anim{display:inline-block}
+
+/* GLOW effect */
+.glow-gold{text-shadow:0 0 30px rgba(200,169,110,.4)}
+.glow-teal{text-shadow:0 0 30px rgba(59,191,191,.4)}
+
+/* mobile */
+@media(max-width:700px){
+  .g3,.phases,.steps,.g2,.swot{grid-template-columns:1fr}
+  .g4{grid-template-columns:1fr 1fr}
+  .ansoff{grid-template-columns:44px 1fr 1fr}
+  .versus,.appr{grid-template-columns:1fr;.vs-sym{display:none}}
+  .metrics{grid-template-columns:1fr}
+  .slide{padding:2rem 4vw;align-items:flex-start;overflow-y:auto}
+  html,body{overflow:hidden}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+<div class="progress-bar" id="pb" style="width:10%"></div>
+
+<div class="deck" id="deck">
+
+<!-- ═══════════════════════════ SLIDE 1 ═══════════════════════════ -->
+<div class="slide title-slide active" id="s0">
+  <div class="title-bg-glow"></div>
+  <div class="slide-inner">
+    <div class="anim" style="margin-bottom:1.2rem">
+      <span class="tag">Strategické rozhodnutí · 2026</span>
+    </div>
+    <div class="anim">
+      <h1 style="margin-bottom:.3rem">Jak přestat prodávat čas</h1>
+      <h1 class="grad-gold">a začít prodávat hodnotu</h1>
+    </div>
+    <div class="title-sep anim"></div>
+    <div class="anim">
+      <p style="font-size:.9rem;color:var(--muted);letter-spacing:.06em">Strategické rozhodnutí pro AI-native performance agenturu</p>
+    </div>
+    <div class="anim" style="margin-top:2rem">
+      <p class="authors">K. Ernestová &nbsp;·&nbsp; K.D. Bínová &nbsp;·&nbsp; A. Keclová &nbsp;·&nbsp; J. Nechuta &nbsp;·&nbsp; N. Gožďálová &nbsp;·&nbsp; K. Najmanová</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ SLIDE 2 ═══════════════════════════ -->
+<div class="slide" id="s1">
+  <div class="slide-inner">
+    <div class="anim"><span class="tag">O nás</span></div>
+    <div class="anim"><h2>Jan Buchal <span class="grad-gold">&amp; tým</span></h2></div>
+    <div class="anim"><p class="subtitle">Marketingový tým, který se soustředí na skutečné výsledky — ne jen na čísla z kampaní</p></div>
+    <div class="g3 anim">
+      <div class="card">
+        <div class="snum">01 · Meta Ads</div>
+        <h3 class="ch">Meta Ads &amp; Performance</h3>
+        <ul class="bl">
+          <li>Audit stávajících kampaní a účtů</li>
+          <li>Strategie a struktura kampaní</li>
+          <li>Kreativní testování (copy + vizuály)</li>
+          <li>Optimalizace na konverze a ROAS</li>
+          <li>Attribution modelling (7d / 28d click)</li>
+          <li>Průběžný reporting a analýza</li>
+        </ul>
+      </div>
+      <div class="card card-teal">
+        <div class="snum t">02 · AI</div>
+        <h3 class="ch">AI &amp; Automatizace</h3>
+        <ul class="bl teal">
+          <li>AI audit — kde vám AI ušetří čas a peníze</li>
+          <li>Automatizace reportingu a analýzy</li>
+          <li>AI asistence pro tvorbu kreativ</li>
+          <li>Custom AI nástroje na míru</li>
+          <li>Integrace Claude, GPT a dalších LLM</li>
+        </ul>
+      </div>
+      <div class="card card-orange">
+        <div class="snum o">03 · Konzultace</div>
+        <h3 class="ch">Konzultace &amp; Vzdělávání</h3>
+        <ul class="bl orange">
+          <li>Jednorázový audit kampaní</li>
+          <li>Strategická konzultace (60–90 min)</li>
+          <li>Workshop pro marketingové týmy</li>
+          <li>Školení Meta Ads (základy i pokročilé)</li>
+        </ul>
+        <p style="font-size:.65rem;color:var(--subtle);margin-top:.8rem;line-height:1.5">Přednášíme na PPC Camp 2026 · Sklik, Google Ads, email marketing, UX, Meta Ads, AI automatizace</p>
+      </div>
+    </div>
+    <div class="sf anim"><span>janbuchal.cz</span><span>Strategické rozhodnutí · Jan Buchal &amp; tým · 2026</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ SLIDE 3 ═══════════════════════════ -->
+<div class="slide" id="s2">
+  <div class="slide-inner">
+    <div class="anim"><span class="tag">Situační analýza</span></div>
+    <div class="anim"><h2>Kde jsme a <span class="grad-gold">v čem je problém</span></h2></div>
+    <div class="anim"><p class="subtitle">Děláme práci za mnohem víc peněz, než za kolik ji prodáváme</p></div>
+    <div class="g4 anim">
+      <div class="stat"><span class="stat-n glow-gold" data-target="18">18</span><span class="stat-l">aktivních klientů</span></div>
+      <div class="stat"><span class="stat-n">17 000 Kč</span><span class="stat-l">prům. retainer / měs.</span></div>
+      <div class="stat"><span class="stat-n">300 000 Kč</span><span class="stat-l">měsíční obrat</span></div>
+      <div class="stat"><span class="stat-n">~50 %</span><span class="stat-l">marže</span></div>
+    </div>
+    <div class="versus anim" style="margin:1rem 0">
+      <div class="card">
+        <div class="comp-label">Co klient platí</div>
+        <div class="big-val">17 000 Kč</div>
+        <p style="font-size:.75rem;color:var(--muted);margin-top:.3rem">cena odvozená od rozsahu práce</p>
+      </div>
+      <div class="vs-sym">≠</div>
+      <div class="card" style="background:linear-gradient(135deg,rgba(200,169,110,.1),rgba(200,169,110,.04));border-color:rgba(200,169,110,.3)">
+        <div class="comp-label" style="color:var(--teal)">Co klient dostává</div>
+        <div class="big-val grad-teal">Zvýšení obratu<br>o 20 %+ (3 měsíce)</div>
+        <p style="font-size:.72rem;color:var(--muted);margin-top:.3rem">Meta + AI + strategie + výsledky v byznysu</p>
+      </div>
+    </div>
+    <div class="note anim">Problém: cena vychází z toho, kolik práce nás stojí — ne z toho, kolik hodnoty klientovi přinášíme. Proto bereme méně, než bychom měli.</div>
+    <div class="sf anim"><span>janbuchal.cz</span><span>Strategické rozhodnutí · Jan Buchal &amp; tým · 2026</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ SLIDE 4 ═══════════════════════════ -->
+<div class="slide" id="s3">
+  <div class="slide-inner">
+    <div class="anim"><span class="tag">Rozhodovací rámec</span></div>
+    <div class="anim"><h2>Problém a <span class="grad-gold">rozhodovací otázka</span></h2></div>
+    <div class="anim"><p class="subtitle">Co nefunguje, proč jednat teď — a co konkrétně rozhodujeme</p></div>
+    <div class="g3 anim">
+      <div class="card" style="border-top:2px solid var(--orange)">
+        <div class="snum o" style="font-size:.58rem;letter-spacing:.16em">Problém</div>
+        <h3 class="ch">Co nefunguje</h3>
+        <ul class="bl orange">
+          <li><strong style="color:var(--text)">18 klientů | 300 000 Kč/měs.</strong></li>
+          <li><strong style="color:var(--text)">17 000 Kč ≠ 20 % a víc obratu (3 měs.)</strong></li>
+          <li><strong style="color:var(--text)">Cenotvorba podle nákladů, ne výsledků</strong></li>
+        </ul>
+      </div>
+      <div class="card" style="border-top:2px solid var(--purple)">
+        <div class="snum p" style="font-size:.58rem;letter-spacing:.16em">Proč teďka</div>
+        <h3 class="ch">Okno se zavírá</h3>
+        <ul class="bl purple">
+          <li>Trh se rychle mění (AI přebírá rutinu)</li>
+          <li>Oddělují se agentury od skutečných partnerů</li>
+          <li>Okno příležitosti: 12–18 měsíců</li>
+          <li>Kdo otálí, skončí v cenové válce</li>
+        </ul>
+      </div>
+      <div class="card" style="border-top:2px solid var(--teal)">
+        <div class="snum t" style="font-size:.58rem;letter-spacing:.16em">Rozhodovací otázka</div>
+        <h3 class="ch">Co rozhodujeme</h3>
+        <ul class="bl teal">
+          <li>Jak účtovat podle reálné hodnoty pro klienta</li>
+          <li>Přechod z ceny za práci → cena za výsledek</li>
+          <li><strong style="color:var(--gold)">Cíl: 650 000 Kč/měsíc</strong></li>
+          <li>Horizont: 12 měsíců</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note anim" style="text-align:center">Analytické metody: &nbsp;<strong style="color:var(--gold)">SWOT</strong>&nbsp; · &nbsp;<strong style="color:var(--teal)">Ansoff Matrix</strong>&nbsp; · &nbsp;<strong style="color:var(--orange)">Decision Matrix</strong></div>
+    <div class="sf anim"><span>janbuchal.cz</span><span>Strategické rozhodnutí · Jan Buchal &amp; tým · 2026</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ SLIDE 5 ═══════════════════════════ -->
+<div class="slide" id="s4">
+  <div class="slide-inner">
+    <div class="anim"><span class="tag">SWOT analýza</span></div>
+    <div class="anim"><h2>SWOT <span class="grad-gold">analýza</span></h2></div>
+    <div class="anim"><p class="subtitle">Co máme, co nám chybí, kde jsou příležitosti a kde rizika</p></div>
+    <div class="swot anim">
+      <div class="sw" style="border-top:2px solid var(--teal)">
+        <div class="sw-t" style="color:var(--teal)">💪 Silné stránky</div>
+        <ul class="bl teal">
+          <li>Výsledkový partnerský přístup</li>
+          <li>AI know-how &amp; automatizace</li>
+          <li>Komplexní portfolio služeb</li>
+          <li>Loajální klienti — nízký churn</li>
+        </ul>
+      </div>
+      <div class="sw" style="border-top:2px solid var(--orange)">
+        <div class="sw-t" style="color:var(--orange)">⚠️ Slabé stránky</div>
+        <ul class="bl orange">
+          <li>Ceníme se podle nákladů, ne výsledků</li>
+          <li>Noví klienti jen přes doporučení</li>
+          <li>Nejasné role v týmu — kdo dělá co</li>
+        </ul>
+      </div>
+      <div class="sw" style="border-top:2px solid var(--gold)">
+        <div class="sw-t" style="color:var(--gold)">🚀 Příležitosti</div>
+        <ul class="bl">
+          <li>Rostoucí poptávka po AI partnerech</li>
+          <li>Šance účtovat ceny odpovídající přínosu</li>
+          <li>Workshopy jako nový zdroj příjmů</li>
+          <li>Zahraniční klienti</li>
+        </ul>
+      </div>
+      <div class="sw" style="border-top:2px solid var(--purple)">
+        <div class="sw-t" style="color:var(--purple)">⚡ Hrozby</div>
+        <ul class="bl purple">
+          <li>Rychle rostoucí AI agentury</li>
+          <li>Komoditizace jednotlivých kanálů</li>
+          <li>Dynamický trh — potřeba rychlé adaptace</li>
+          <li>Window of opportunity se zavírá</li>
+        </ul>
+      </div>
+    </div>
+    <div class="sf anim"><span>janbuchal.cz</span><span>Strategické rozhodnutí · Jan Buchal &amp; tým · 2026</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ SLIDE 6 ═══════════════════════════ -->
+<div class="slide" id="s5">
+  <div class="slide-inner">
+    <div class="anim"><span class="tag">Ansoff Matrix</span></div>
+    <div class="anim"><h2>Ansoff <span class="grad-gold">Matrix</span></h2></div>
+    <div class="anim"><p class="subtitle">Jakou cestu jsme zvolili a proč</p></div>
+    <div class="ansoff anim">
+      <div class="ah"></div>
+      <div class="ah">Stávající trh</div>
+      <div class="ah">Nový trh</div>
+      <div class="ah" style="flex-direction:column;line-height:1.4">Stáv.<br>služby</div>
+      <div class="ac">
+        <h4>Market Penetration</h4>
+        <div class="verd" style="color:var(--muted)">❌ Přibrat víc klientů za stejné ceny</div>
+        <p class="desc">Tým je plný. Podhodnocení tím nevyřešíme.</p>
+      </div>
+      <div class="ac">
+        <h4>Market Development</h4>
+        <div class="verd" style="color:var(--muted)">❌ Jít do zahraničí — ale ne teď</div>
+        <p class="desc">Nemáme ještě pevný základ. Nejdřív ověřit doma.</p>
+      </div>
+      <div class="ah" style="flex-direction:column;line-height:1.4">Nové<br>služby</div>
+      <div class="ac chosen">
+        <h4 style="color:var(--gold)">Product Development</h4>
+        <div class="verd" style="color:var(--gold)">✅ To si vybíráme</div>
+        <p class="desc">Přinášíme větší hodnotu stávajícím klientům. Řeší to náš hlavní problém přímo. Nejméně riskantní cesta s největším potenciálem.</p>
+      </div>
+      <div class="ac">
+        <h4>Diversification</h4>
+        <div class="verd" style="color:var(--muted)">❌ Příliš riskantní kombinace</div>
+        <p class="desc">Nové služby + nový trh najednou — příliš mnoho na jednou.</p>
+      </div>
+    </div>
+    <div class="sf anim"><span>janbuchal.cz</span><span>Strategické rozhodnutí · Jan Buchal &amp; tým · 2026</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ SLIDE 7 ═══════════════════════════ -->
+<div class="slide" id="s6">
+  <div class="slide-inner">
+    <div class="anim"><span class="tag">Decision Matrix</span></div>
+    <div class="anim"><h2>3 varianty <span class="grad-gold">rozhodnutí</span></h2></div>
+    <div class="anim"><p class="subtitle">Každou variantu jsme ohodnotili v klíčových oblastech (1 = nejhorší, 3 = nejlepší)</p></div>
+    <table class="dtable anim">
+      <thead>
+        <tr>
+          <th style="width:36%;text-align:left">Kritérium</th>
+          <th>A: Nic nezměníme</th>
+          <th>B: Přibereme víc klientů</th>
+          <th class="win">C: Změníme způsob oceňování</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Finanční potenciál</td><td>1</td><td>2</td><td style="color:var(--gold);font-weight:700">3</td></tr>
+        <tr><td>Řeší skutečný problém</td><td>1</td><td>1</td><td style="color:var(--gold);font-weight:700">3</td></tr>
+        <tr><td>Odpovídá tomu, čím chceme být</td><td>1</td><td>1</td><td style="color:var(--gold);font-weight:700">3</td></tr>
+        <tr><td>Nenáročné na kapacitu týmu</td><td>3</td><td>1</td><td style="color:var(--gold);font-weight:700">2</td></tr>
+        <tr><td>Funguje i za rok nebo dva</td><td>1</td><td>2</td><td style="color:var(--gold);font-weight:700">3</td></tr>
+        <tr class="tot">
+          <td><strong>CELKEM</strong></td>
+          <td>7</td><td>7</td>
+          <td class="win">14</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note anim">Varianty A i B neřeší skutečný problém — proto skórují stejně špatně. Jen varianta C staví cenu na výsledcích, ne na hodinách práce.</div>
+    <div class="sf anim"><span>janbuchal.cz</span><span>Strategické rozhodnutí · Jan Buchal &amp; tým · 2026</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ SLIDE 8 ═══════════════════════════ -->
+<div class="slide" id="s7">
+  <div class="slide-inner">
+    <div class="anim"><span class="tag">Rozhodnutí</span></div>
+    <div class="anim"><h2>Jak budeme nově <span class="grad-gold">stanovovat ceny</span></h2></div>
+    <div class="anim"><p class="subtitle">Přestaneme počítat od nákladů. Začneme od toho, co klientovi přinášíme.</p></div>
+    <div class="appr anim">
+      <div class="appr-b">
+        <div class="appr-l">Dosavadní přístup</div>
+        <ul class="bl orange">
+          <li>Kolik hodin práce to bude?</li>
+          <li>+ náklady + zisk</li>
+          <li>= cena vychází z naší práce</li>
+        </ul>
+      </div>
+      <div class="appr-arrow">→</div>
+      <div class="appr-b" style="border-color:rgba(59,191,191,.3);background:rgba(59,191,191,.05)">
+        <div class="appr-l">Nový přístup</div>
+        <ul class="bl teal">
+          <li>Kde jsou největší rezervy?</li>
+          <li>Jaký je realistický potenciál zlepšení?</li>
+          <li>= cena z kombinace přínosu + expertizy</li>
+        </ul>
+      </div>
+    </div>
+    <p style="font-size:.75rem;font-weight:600;margin-bottom:.6rem" class="anim">Jak to funguje v praxi:</p>
+    <div class="steps anim">
+      <div class="step">
+        <div class="step-n">Krok 1</div>
+        <div class="step-t">Zjistíme situaci klienta</div>
+        <div class="step-d">Zjistíme, kolik klient investuje do reklamy, jaké má výsledky a jaký je potenciál k růstu.</div>
+      </div>
+      <div class="step" style="border-top-color:var(--teal)">
+        <div class="step-n" style="color:var(--teal)">Krok 2</div>
+        <div class="step-t">Identifikujeme potenciál, ne sliby</div>
+        <div class="step-d">Díváme se na data — kde klient ztrácí peníze a kde je prostor ke zlepšení.</div>
+      </div>
+      <div class="step" style="border-top-color:var(--orange)">
+        <div class="step-n" style="color:var(--orange)">Krok 3</div>
+        <div class="step-t">Nastavíme cenu podle dopadu</div>
+        <div class="step-d">Cena není za hodiny práce. Je za to, jak velký problém řešíme a jaký má dopad na byznys.</div>
+      </div>
+    </div>
+    <div class="goal anim"><span>Cíl: 650 000 Kč měsíčně za 12 měsíců</span> &nbsp;·&nbsp; Neměníme co děláme — měníme to, od čeho cena začíná</div>
+    <div class="sf anim"><span>janbuchal.cz</span><span>Strategické rozhodnutí · Jan Buchal &amp; tým · 2026</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ SLIDE 9 ═══════════════════════════ -->
+<div class="slide" id="s8">
+  <div class="slide-inner">
+    <div class="anim"><span class="tag">Implementace</span></div>
+    <div class="anim"><h2>Plán na <span class="grad-gold">12 měsíců</span></h2></div>
+    <div class="anim"><p class="subtitle">3 kroky — bez nutnosti rozšiřovat tým nebo měnit, co nabízíme</p></div>
+    <div class="phases anim">
+      <div class="phase">
+        <div class="ph-meta"><span>Fáze 1</span><span>Měsíce 1–3</span></div>
+        <div class="ph-t">Příprava</div>
+        <ul class="bl">
+          <li>Popsat nový způsob oceňování na papíře</li>
+          <li>Proces pro nové klienty — zjistíme situaci</li>
+          <li>Projít 18 klientů — kde zdražit?</li>
+          <li>Ujasnit role v týmu</li>
+        </ul>
+      </div>
+      <div class="phase">
+        <div class="ph-meta" style="color:var(--teal)"><span>Fáze 2</span><span>Měsíce 4–8</span></div>
+        <div class="ph-t">Spuštění</div>
+        <ul class="bl teal">
+          <li>Domluvit vyšší ceny u výsledkových klientů</li>
+          <li>Spustit AI projekty jako samostatnou službu</li>
+          <li>Aktivně pracovat s potenciálními klienty</li>
+        </ul>
+      </div>
+      <div class="phase">
+        <div class="ph-meta" style="color:var(--orange)"><span>Fáze 3</span><span>Měsíce 9–12</span></div>
+        <div class="ph-t">Stabilizace</div>
+        <ul class="bl orange">
+          <li>2–3 noví klienti za nových podmínek</li>
+          <li>Workshopy jako pravidelný zdroj příjmů</li>
+          <li>Stabilizace na 650 000 Kč / měsíc</li>
+          <li>Příprava na vstup do zahraničí</li>
+        </ul>
+      </div>
+    </div>
+    <p style="font-size:.72rem;font-weight:600;margin-top:1rem;margin-bottom:.5rem" class="anim">Klíčové metriky úspěchu:</p>
+    <div class="metrics anim">
+      <div class="met">
+        <div class="met-l">Průměrná měsíční odměna</div>
+        <div class="met-v">17 000 Kč → <span style="color:var(--gold)">35 000 Kč</span></div>
+        <div class="met-s">sledujeme také: odchod klientů</div>
+      </div>
+      <div class="met">
+        <div class="met-l">Marže</div>
+        <div class="met-v">~50 % → <span style="color:var(--teal)">~65 %</span></div>
+        <div class="met-s">sledujeme také: odchod klientů</div>
+      </div>
+      <div class="met">
+        <div class="met-l">Klienti platící přes 40 000 Kč</div>
+        <div class="met-v">0 klientů → <span style="color:var(--orange)">5 klientů</span></div>
+        <div class="met-s">sledujeme také: odchod klientů</div>
+      </div>
+    </div>
+    <div class="sf anim"><span>janbuchal.cz</span><span>Strategické rozhodnutí · Jan Buchal &amp; tým · 2026</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ SLIDE 10 ═══════════════════════════ -->
+<div class="slide" id="s9">
+  <div class="title-bg-glow"></div>
+  <div class="slide-inner">
+    <div class="anim"><span class="tag">Závěr</span></div>
+    <div class="closing-q anim">
+      <h2>Rozhodnutí není o zdražení</h2>
+      <p>a není o změně toho, co děláme.</p>
+      <p>Je o tom přestat oceňovat svou práci od nákladů a začít ji oceňovat od hodnoty, kterou reálně přinášíme.</p>
+      <p class="hl">To je rozdíl mezi agenturou a partnerem.</p>
+    </div>
+    <div class="g3 anim">
+      <div class="card">
+        <div class="snum">01</div>
+        <h3 class="ch">Proč jsme to řešili</h3>
+        <p style="font-size:.8rem;color:var(--muted);line-height:1.55">Dosud jsme účtovali ceny odvozené od nákladů — a tím jsme se systematicky podhodnocovali</p>
+      </div>
+      <div class="card card-teal">
+        <div class="snum t">02</div>
+        <h3 class="ch">Rozhodnutí</h3>
+        <p style="font-size:.8rem;color:var(--muted);line-height:1.55">Přecházíme na ceny odvozené od výsledků, minimálně 25 000 Kč měsíčně</p>
+      </div>
+      <div class="card card-orange">
+        <div class="snum o">03</div>
+        <h3 class="ch">Výsledek</h3>
+        <p style="font-size:.8rem;color:var(--muted);line-height:1.55">650 000 Kč měsíčně za 12 měsíců — bez potřeby rozrůst tým</p>
+      </div>
+    </div>
+    <div class="sf anim" style="justify-content:center;margin-top:1.2rem"><span style="color:var(--muted)">janbuchal.cz</span></div>
+  </div>
+</div>
+
+</div><!-- /deck -->
+
+<!-- NAV -->
+<button class="nav-btn" id="prev">←</button>
+<button class="nav-btn" id="next">→</button>
+<div class="counter">
+  <div class="counter-dots" id="cdots"></div>
+  <span id="cnum">1 / 10</span>
+</div>
+
+<script>
+// ── PARTICLE CANVAS ──────────────────────────────────────────────
+const canvas = document.getElementById('bg');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [];
+
+function resize(){
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const COLORS = ['rgba(200,169,110,', 'rgba(59,191,191,', 'rgba(155,127,212,', 'rgba(232,115,74,'];
+
+class Particle {
+  constructor(){this.reset()}
+  reset(){
+    this.x = Math.random() * W;
+    this.y = Math.random() * H;
+    this.r = Math.random() * 1.5 + .3;
+    this.vx = (Math.random() - .5) * .25;
+    this.vy = (Math.random() - .5) * .25;
+    this.alpha = Math.random() * .35 + .05;
+    this.color = COLORS[Math.floor(Math.random() * COLORS.length)];
+  }
+  update(){
+    this.x += this.vx; this.y += this.vy;
+    if(this.x < 0 || this.x > W || this.y < 0 || this.y > H) this.reset();
+  }
+  draw(){
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI*2);
+    ctx.fillStyle = this.color + this.alpha + ')';
+    ctx.fill();
+  }
+}
+
+for(let i=0;i<80;i++) particles.push(new Particle());
+
+function drawBg(){
+  ctx.clearRect(0,0,W,H);
+  // subtle gradient bg
+  const g = ctx.createRadialGradient(W*.3,H*.3,0,W*.5,H*.5,W*.8);
+  g.addColorStop(0,'rgba(13,18,33,.95)');
+  g.addColorStop(1,'rgba(7,9,15,.99)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,W,H);
+  // connect nearby particles
+  for(let i=0;i<particles.length;i++){
+    for(let j=i+1;j<particles.length;j++){
+      const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      if(d<90){
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x,particles[i].y);
+        ctx.lineTo(particles[j].x,particles[j].y);
+        ctx.strokeStyle = 'rgba(200,169,110,'+((.04*(1-d/90)))+')';
+        ctx.stroke();
+      }
+    }
+    particles[i].update();
+    particles[i].draw();
+  }
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+// ── SLIDE ENGINE ─────────────────────────────────────────────────
+const slides = Array.from(document.querySelectorAll('.slide'));
+const total = slides.length;
+let current = 0;
+let animating = false;
+const DUR_OUT = 480, DUR_IN = 600;
+
+const pb = document.getElementById('pb');
+const cnum = document.getElementById('cnum');
+const cdots = document.getElementById('cdots');
+
+// Build dots
+slides.forEach((_,i)=>{
+  const d = document.createElement('div');
+  d.className = 'cdot'+(i===0?' on':'');
+  d.addEventListener('click',()=>goTo(i));
+  cdots.appendChild(d);
+});
+
+// Show first slide immediately
+slides[0].style.opacity = '1';
+slides[0].style.pointerEvents = 'all';
+
+// Prepare anim children of first slide
+triggerChildAnims(slides[0]);
+
+function triggerChildAnims(slide){
+  slide.querySelectorAll('.anim').forEach((el,i)=>{
+    el.style.transition = 'none';
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(22px)';
+    // force reflow then animate
+    setTimeout(()=>{
+      el.style.transition = `opacity .5s ease ${i*0.08+0.05}s, transform .5s ease ${i*0.08+0.05}s`;
+      el.style.opacity = '1';
+      el.style.transform = 'translateY(0)';
+    }, 20);
+  });
+}
+
+function resetChildAnims(slide){
+  slide.querySelectorAll('.anim').forEach(el=>{
+    el.style.transition = 'none';
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(22px)';
+  });
+}
+
+function updateUI(){
+  pb.style.width = ((current+1)/total*100)+'%';
+  cnum.textContent = (current+1)+' / '+total;
+  document.querySelectorAll('.cdot').forEach((d,i)=>d.classList.toggle('on',i===current));
+}
+
+function goTo(idx){
+  if(animating || idx===current || idx<0 || idx>=total) return;
+  animating = true;
+  const forward = idx > current;
+  const outSlide = slides[current];
+  const inSlide  = slides[idx];
+
+  // Animate OUT current slide
+  const outAnim = forward ? 'exitLeft' : 'exitRight';
+  outSlide.style.animation = `${outAnim} ${DUR_OUT}ms cubic-bezier(.4,0,.8,.6) forwards`;
+
+  // Prepare incoming slide (hidden, off-screen)
+  inSlide.style.animation = 'none';
+  inSlide.style.opacity = '0';
+  inSlide.style.pointerEvents = 'none';
+  resetChildAnims(inSlide);
+
+  // Small delay so out animation starts first, then bring in new slide
+  setTimeout(()=>{
+    const inAnim = forward ? 'enterRight' : 'enterLeft';
+    inSlide.style.animation = `${inAnim} ${DUR_IN}ms cubic-bezier(.18,.8,.3,1) forwards`;
+    inSlide.style.pointerEvents = 'all';
+    triggerChildAnims(inSlide);
+  }, 60);
+
+  // Cleanup after animations finish
+  setTimeout(()=>{
+    outSlide.style.animation = 'none';
+    outSlide.style.opacity = '0';
+    outSlide.style.pointerEvents = 'none';
+    inSlide.style.animation = 'none';
+    inSlide.style.opacity = '1';
+    animating = false;
+  }, DUR_IN + 60 + 20);
+
+  current = idx;
+  updateUI();
+}
+
+function next(){ goTo(current+1) }
+function prev(){ goTo(current-1) }
+
+document.getElementById('next').addEventListener('click', next);
+document.getElementById('prev').addEventListener('click', prev);
+
+document.addEventListener('keydown', e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key===' ') next();
+  if(e.key==='ArrowLeft'||e.key==='ArrowUp') prev();
+});
+
+// Touch swipe
+let tx=0;
+document.addEventListener('touchstart',e=>{ tx=e.touches[0].clientX },{ passive:true });
+document.addEventListener('touchend',e=>{
+  const dx = e.changedTouches[0].clientX - tx;
+  if(Math.abs(dx)>50){ dx<0 ? next() : prev() }
+},{ passive:true });
+
+updateUI();
+</script>
+</body>
+</html>
